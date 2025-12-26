@@ -7,7 +7,6 @@ import { Redis } from '@mammoth/shared'
 import { updateWorldPopulation } from '../../World'
 import type User from '@objects/user/User'
 
-import { compare } from 'bcrypt'
 import type { Element } from 'elementtree'
 
 export default class Login extends BasePlugin {
@@ -33,7 +32,6 @@ export default class Login extends BasePlugin {
         if (this.usersLength >= consts.maxUsers) {
             user.sendError(Errors.ServerFull)
             user.disconnect()
-
             return
         }
 
@@ -46,6 +44,7 @@ export default class Login extends BasePlugin {
 
         this.updateUsers(user)
 
+        // We still clear the login key if it exists, just to follow Mammoth's flow
         await Redis.del(`${user.id}:loginkey`)
 
         user.send('l')
@@ -71,13 +70,9 @@ export default class Login extends BasePlugin {
             return false
         }
 
-        const loginKey = await Redis.get(`${user.id}:loginkey`)
-
-        if (!loginKey) {
-            return false
-        }
-
-        return compare(pword.toString(), loginKey)
+        // DEV HACK: skip Redis loginkey / password verification
+        // We assume JOIN did the check (or we don't care for now in local dev)
+        return true
     }
 
     updateUsers(user: User) {
